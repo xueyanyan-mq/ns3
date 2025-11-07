@@ -1,0 +1,47 @@
+# -*- Mode: python; py-indent-offset: 4; indent-tabs-mode: nil; coding: utf-8; -*-
+
+# def options(opt):
+#     pass
+
+# def configure(conf):
+#     conf.check_nonfatal(header_name='stdint.h', define_name='HAVE_STDINT_H')
+
+def build(bld):
+    module = bld.create_ns3_module('raptor-coding', ['core','network','internet','applications'])
+    module.source = [
+        'model/raptor-coding.cc',
+        'model/raptor-encoder.cc',
+        'model/raptor-header.cc',
+        'model/raptor-decoder.cc',
+        'helper/raptor-coding-helper.cc',
+        'model/tcp-data-sender.cc',
+        'model/tcp-data-receiver.cc',
+        'model/raptor-tcp-sender.cc',
+        'model/raptor-tcp-receiver.cc',
+        'model/buffer-api-test.cc',
+        ]
+
+    module_test = bld.create_ns3_module_test_library('raptor-coding')
+    module_test.source = [
+        'test/raptor-coding-test-suite.cc',
+        ]
+
+    headers = bld(features='ns3header')
+    headers.module = 'raptor-coding'
+    headers.source = [
+        'model/raptor-coding.h',
+        'model/raptor-encoder.h',
+        'model/raptor-header.h',
+        'model/raptor-decoder.h',
+        'helper/raptor-coding-helper.h',
+        'model/tcp-data-sender.h',
+        'model/tcp-data-receiver.h',
+        'model/raptor-tcp-sender.h',
+        'model/raptor-tcp-receiver.h',
+        ]
+
+    if bld.env.ENABLE_EXAMPLES:
+        bld.recurse('examples')
+
+    # bld.ns3_python_bindings()
+
