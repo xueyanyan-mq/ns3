@@ -6,6 +6,7 @@
 #include "ns3/tcp-westwood.h"
 #include "ns3/raptor-tcp-sender.h"
 #include "ns3/raptor-tcp-receiver.h"
+#include "ns3/flow-monitor-module.h"
 
 using namespace ns3;
 
@@ -13,13 +14,13 @@ NS_LOG_COMPONENT_DEFINE("RaptorFinalTest");
 
 int main(int argc, char *argv[])
 {
-    uint32_t dataSize = 32; // 1KB
+    uint32_t dataSize = 64;//64KB
     double errorRate = 0.01;   // 1%
     double redundancy = 1.5;   // 提高冗余度
     double simulationDuration = 300.0;
     
     const uint16_t raptorK = 4; // 每个块的原始数据符号数
-    const uint16_t raptorSymbolSize = 8;// 8 bytes per symbol
+    const uint16_t raptorSymbolSize = 8;// 每个符号的大小（字节）
 
     CommandLine cmd;
     cmd.AddValue("dataSize", "Total original data size in bytes", dataSize);
@@ -32,9 +33,10 @@ int main(int argc, char *argv[])
     uint32_t numBlocks = (dataSize + blockSize - 1) / blockSize;
     const uint32_t totalData = numBlocks * blockSize;
 
-    LogComponentEnable("RaptorFinalTest", LOG_LEVEL_INFO);
-    LogComponentEnable("RaptorTcpSenderApp", LOG_LEVEL_INFO);
-    LogComponentEnable("RaptorTcpReceiverApp", LOG_LEVEL_INFO);
+    // 更详细的日志以便调试（符号级别的发送/接收动作）
+    LogComponentEnable("RaptorFinalTest", LOG_LEVEL_DEBUG);
+    LogComponentEnable("RaptorTcpSenderApp", LOG_LEVEL_DEBUG);
+    LogComponentEnable("RaptorTcpReceiverApp", LOG_LEVEL_DEBUG);
     
     Config::SetDefault("ns3::TcpL4Protocol::SocketType", TypeIdValue(TcpWestwood::GetTypeId()));
 
@@ -54,11 +56,33 @@ int main(int argc, char *argv[])
     PointToPointHelper p2p;
     p2p.SetDeviceAttribute("DataRate", StringValue("10Mbps"));
     p2p.SetChannelAttribute("Delay", StringValue("2ms"));
+    // Enable pcap capture on all point-to-point devices for post-run analysis
+    p2p.EnablePcapAll("raptor-test");
 
-    NetDeviceContainer d03 = p2p.Install(n0, n3); NetDeviceContainer d32 = p2p.Install(n3, n2);
-    NetDeviceContainer d34 = p2p.Install(n3, n4); NetDeviceContainer d35 = p2p.Install(n3, n5);
-    NetDeviceContainer d25 = p2p.Install(n2, n5); NetDeviceContainer d45 = p2p.Install(n4, n5);
+    NetDeviceContainer d03 = p2p.Install(n0, n3);
+    NetDeviceContainer d32 = p2p.Install(n3, n2);
+    NetDeviceContainer d34 = p2p.Install(n3, n4);
+    NetDeviceContainer d35 = p2p.Install(n3, n5);
+    NetDeviceContainer d25 = p2p.Install(n2, n5);
+    NetDeviceContainer d45 = p2p.Install(n4, n5);
     NetDeviceContainer d51 = p2p.Install(n5, n1);
+
+    // 为每个具体的 NetDevice 启用 pcap，确保在运行目录生成 pcap 文件
+    // dXX.Get(0) 对应第一个节点端，Get(1) 对应第二个节点端
+        p2p.EnablePcap("raptor-d03-n0", d03.Get(0));
+        p2p.EnablePcap("raptor-d03-n3", d03.Get(1));
+        p2p.EnablePcap("raptor-d32-n3", d32.Get(0));
+        p2p.EnablePcap("raptor-d32-n2", d32.Get(1));
+        p2p.EnablePcap("raptor-d34-n3", d34.Get(0));
+        p2p.EnablePcap("raptor-d34-n4", d34.Get(1));
+        p2p.EnablePcap("raptor-d35-n3", d35.Get(0));
+        p2p.EnablePcap("raptor-d35-n5", d35.Get(1));
+        p2p.EnablePcap("raptor-d25-n2", d25.Get(0));
+        p2p.EnablePcap("raptor-d25-n5", d25.Get(1));
+        p2p.EnablePcap("raptor-d45-n4", d45.Get(0));
+        p2p.EnablePcap("raptor-d45-n5", d45.Get(1));
+        p2p.EnablePcap("raptor-d51-n5", d51.Get(0));
+        p2p.EnablePcap("raptor-d51-n1", d51.Get(1));
 
     if (errorRate > 0)
     {
@@ -69,6 +93,10 @@ int main(int argc, char *argv[])
 
     InternetStackHelper stack;
     stack.Install(allNodes);
+
+    // Install FlowMonitor to collect flow-level statistics
+    FlowMonitorHelper flowmon;
+    Ptr<FlowMonitor> monitor = flowmon.InstallAll();
 
     Ipv4AddressHelper ipv4;
     ipv4.SetBase("10.1.1.0", "255.255.255.0"); Ipv4InterfaceContainer i03 = ipv4.Assign(d03);
@@ -117,6 +145,8 @@ int main(int argc, char *argv[])
 
     Simulator::Stop(Seconds(simulationDuration));
     Simulator::Run();
+    // Dump FlowMonitor results to XML for later inspection
+    monitor->SerializeToXmlFile("flowmon-results.xml", true, true);
     Simulator::Destroy();
 
     NS_LOG_INFO("Simulation Finished.");

@@ -62,9 +62,9 @@ int main(int argc, char *argv[])
     Config::SetDefault("ns3::TcpL4Protocol::SocketType", TypeIdValue(TcpWestwood::GetTypeId()));
 
     // 将总数据量和丢包率设为可配置参数
-    uint32_t dataSize = 131072*2;
-    double errorRate = 0.001; // 0.1% 丢包率
-    double simulationDuration = 1000.0;
+    uint32_t dataSize = 21000;// bytes
+    double errorRate = 0.0002; // 0.1% 丢包率
+    double simulationDuration = 6000.0;
     
     CommandLine cmd;
     cmd.AddValue("dataSize", "Total bytes to send", dataSize);

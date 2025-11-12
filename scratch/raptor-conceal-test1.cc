@@ -18,14 +18,14 @@ NS_LOG_COMPONENT_DEFINE("RaptorFinalTest");
 int main(int argc, char *argv[])
 {
     // --- 参数配置 ---
-    uint32_t dataSize = 1024; // 128 KB
-    double errorRate = 0.001;  // 0.1% 丢包率
+    uint32_t dataSize = 60000; // bytes
+    double errorRate = 0.0002;  // 0.1% 丢包率
     double redundancy = 1.5;
-    double simulationDuration = 300.0;
+    double simulationDuration = 50000.0   ;
     
     // 固定的Raptor参数
     const uint16_t raptorK = 4;
-    const uint16_t raptorSymbolSize = 8;
+    const uint16_t raptorSymbolSize = 32;// bytes
     
     CommandLine cmd;
     cmd.AddValue("dataSize", "Total original data size in bytes", dataSize);

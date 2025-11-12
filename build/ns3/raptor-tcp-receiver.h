@@ -10,7 +10,7 @@
 #include "raptor-header.h"      // 你的自定义头部
 #include "raptor-decoder.h"     // 你的解码器
 
-#include <map>
+#include <map> // [修改] 包含 map
 #include <set>
 #include <vector>
 
@@ -47,29 +47,35 @@ private:
   void HandleRead(Ptr<Socket> socket);
   
   // 内部辅助函数
-  void ProcessReceivedBytes(void); // 注意这里没有 Ptr<Socket> socket 参数了，因为它操作成员变量 m_acceptedSocket
+  void ProcessReceivedBytes(void); 
 
   // 成员变量
-  Ptr<Socket> m_socket;                   //!< 监听套接字
-  Ptr<Socket> m_acceptedSocket;           //!< 已接受的连接套接字
-  uint16_t m_port;                        //!< 监听端口
+  Ptr<Socket> m_socket;               //!< 监听套接字
+  Ptr<Socket> m_acceptedSocket;       //!< 已接受的连接套接字
+  uint16_t m_port;                    //!< 监听端口
 
   uint32_t m_totalOriginalDataToExpect;   //!< 预期接收的原始数据总量
   uint64_t m_totalOriginalDataRecovered;  //!< 已恢复的原始数据量 (使用 uint64_t 以防大数据量溢出)
   
-  Ptr<RaptorDecoder> m_decoder;           //!< Raptor解码器实例
-  uint16_t m_raptorK;                     //!< 当前块的源符号数K (从头部获取)
-  uint16_t m_raptorSymbolSize;            //!< Raptor符号大小（字节）(通过Setup配置)
-  uint32_t m_currentDecodingBlockId;      //!< 当前解码的块ID
-  bool m_decoderConfiguredForBlock;       //!< 解码器是否已为当前块配置
-  uint32_t m_expectedSymbolPacketSize;    //!< 预期的完整编码符号包大小 (头部 + 符号数据)
+  // --- [修改] ---
+  // Ptr<RaptorDecoder> m_decoder;      // [移除]
+  // uint32_t m_currentDecodingBlockId; // [移除]
+  // bool m_decoderConfiguredForBlock;  // [移除]
+
+  std::map<uint32_t, Ptr<RaptorDecoder>> m_decoders; //!< [添加] 按BlockID存储解码器
+  uint32_t m_nextExpectedBlockIdToDeliver;           //!< [添加] 下一个期望 *交付* 的块ID
+  // --- [修改结束] ---
   
-  Buffer m_receiveBuffer;                 //!< TCP接收字节流的累积缓冲区
+  uint16_t m_raptorK;                   //!< Raptor编码的K值
+  uint16_t m_raptorSymbolSize;          //!< Raptor符号大小（字节）
+  uint32_t m_expectedSymbolPacketSize;  //!< 预期的完整编码符号包大小 (头部 + 符号数据)
   
-  Time m_overallSessionStartTime;         //!< 整体会话开始时间 (从接受连接开始)
-  Time m_currentBlockStartTime;           //!< 当前解码块开始处理的时间 (近似第一个相关符号到达)
+  Buffer m_receiveBuffer;               //!< TCP接收字节流的累积缓冲区
   
-  bool m_allDataReceivedSuccessfully;     //!< 标志位，指示是否所有数据已成功接收 (用于HandlePeerClose日志)
+  Time m_overallSessionStartTime;       //!< 整体会话开始时间
+  Time m_currentBlockStartTime;         //!< (这个变量在代码中没用到，可以保留或移除)
+  
+  bool m_allDataReceivedSuccessfully;   //!< 标志位，指示是否所有数据已成功接收
 };
 
 } // namespace ns3
